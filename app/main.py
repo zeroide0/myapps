@@ -12,7 +12,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.auth import LoginRequiredError, get_current_user
 from app.config import settings
-from app.routers import auth, dashboard, kolam, monitoring, pakan, panen, pengguna, siklus, tengkulak
+from app.routers import auth, dashboard, kolam, laporan, monitoring, pakan, panen, pengguna, siklus, tengkulak
 
 APP_DIR = Path(__file__).resolve().parent
 templates = Jinja2Templates(directory=str(APP_DIR / "templates"))
@@ -55,3 +55,4 @@ app.include_router(monitoring.router)
 app.include_router(tengkulak.router)
 app.include_router(panen.router)
 app.include_router(pengguna.router)
+app.include_router(laporan.router)

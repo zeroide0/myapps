@@ -96,4 +96,29 @@
   <div class="alert-box alert-warn">Belum ada siklus budi daya aktif. Silakan mulai tebar benih pada menu Siklus Tebar.</div>
   {% endif %}
 </section>
+
+<section class="card" style="margin-top: 18px;">
+  <div class="card-header">
+    <div>
+      <h3>Aktivitas Pemberian Pakan Terbaru</h3>
+      <p class="card-desc">4 log pemberian pelet terakhir yang tersimpan di MySQL.</p>
+    </div>
+    <a href="/pakan" class="btn btn-secondary btn-sm">Lihat Semua</a>
+  </div>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead><tr><th>Tanggal</th><th>Kolam</th><th>Jenis Pelet</th><th class="num">Berat</th></tr></thead>
+      <tbody>
+        {% for rf in recent_feeds %}
+        <tr>
+          <td class="tabular">{{ rf.tanggal_pakan }}</td>
+          <td>{{ rf.nama_kolam }}</td>
+          <td>{{ rf.kode_pakan }}</td>
+          <td class="num"><strong>{{ "%.2f"|format(rf.berat_pakan_kg) }} kg</strong></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
 {% endblock %}

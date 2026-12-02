@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+{% block title %}Laporan &amp; FCR - SIMBA-GURAME{% endblock %}
+{% block page_title %}Laporan Rekapitulasi Siklus &amp; Analisis FCR (UC-08, UC-10){% endblock %}
+{% block page_subtitle %}Evaluasi rasio konversi pakan (BR-07) terhadap batas efisiensi 1,50 serta cetak/ekspor data MySQL{% endblock %}
+
+{% block content %}
+<div class="kpi-grid">
+  <article class="kpi-card">
+    <div class="kpi-label">Jumlah Siklus Terevaluasi</div>
+    <div class="kpi-value tabular">{{ items|length }} siklus</div>
+    <div class="kpi-meta">Sesuai filter periode aktif</div>
+  </article>
+  <article class="kpi-card">
+    <div class="kpi-label">Rata-rata Rasio FCR</div>
+    <div class="kpi-value tabular">{{ "%.2f"|format(avg_fcr) }}</div>
+    <div class="kpi-meta">Target efisiensi &lt;= 1,50</div>
+  </article>
+  <article class="kpi-card">
+    <div class="kpi-label">Total Tonase Panen Selesai</div>
+    <div class="kpi-value tabular">{{ "%.1f"|format(total_netto_selesai) }} kg</div>
+    <div class="kpi-meta">Akumulasi berat netto bebas tara</div>
+  </article>
+  <article class="kpi-card">
+    <div class="kpi-label">Pendapatan Tunai Tercatat</div>
+    <div class="kpi-value tabular">Rp {{ "{:,}".format(total_omzet|int).replace(",", ".") }}</div>
+    <div class="kpi-meta">Benchmark BEP: Rp 22.000/kg</div>
+  </article>
+</div>
+
+<section class="card" style="margin-bottom: 18px;">
+  <div class="card-header">
+    <div>
+      <h3>Grafik Perbandingan FCR per Siklus (Sumber Data MySQL)</h3>
+      <p class="card-desc">Garis putus-putus menandai ambang batas efisiensi FCR 1,50.</p>
+    </div>
+    <form method="get" action="/laporan" class="form-actions no-print">
+      <select name="status_filter" class="compact-input">
+        <option value="all" {% if status_filter == 'all' %}selected{% endif %}>Semua Siklus</option>
+        <option value="Selesai" {% if status_filter == 'Selesai' %}selected{% endif %}>Selesai Panen</option>
+        <option value="Aktif" {% if status_filter == 'Aktif' %}selected{% endif %}>Sedang Aktif</option>
+      </select>
+      <input type="date" name="tgl_dari" value="{{ tgl_dari }}" class="compact-input" title="Tanggal tebar awal">
+      <input type="date" name="tgl_sampai" value="{{ tgl_sampai }}" class="compact-input" title="Tanggal tebar akhir">
+      <button type="submit" class="btn btn-secondary btn-sm">Terapkan</button>
+      <a href="/laporan/export-csv?status_filter={{ status_filter }}&tgl_dari={{ tgl_dari }}&tgl_sampai={{ tgl_sampai }}" class="btn btn-secondary btn-sm">Ekspor CSV</a>
+      <button type="button" onclick="window.print()" class="btn btn-primary btn-sm">Cetak Rekapitulasi</button>
+    </form>
+  </div>
+
+  {% if items %}
+  <div class="chart-wrap">
+    {% set chart_h = 46 + (items|length * 40) %}
+    {% set target_x = 175 + ((1.5 / max_fcr_axis) * 340)|int %}
+    <svg viewBox="0 0 660 {{ chart_h }}" width="660" height="{{ chart_h }}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Grafik perbandingan FCR siklus gurame">
+      <line x1="{{ target_x }}" y1="8" x2="{{ target_x }}" y2="{{ chart_h - 16 }}" stroke="#C25E00" stroke-dasharray="4,3" stroke-width="1.6"/>
+      <text x="{{ target_x }}" y="{{ chart_h - 3 }}" font-size="11" fill="#92400E" text-anchor="middle">Target FCR 1,50</text>
+      {% for it in items %}
+      {% set y = 14 + (loop.index0 * 40) %}
+      {% set bar_w = ((it.fcr / max_fcr_axis) * 340)|int %}
+      {% set bar_color = '#135D52' if it.fcr <= 1.5 else '#C25E00' %}
+      <text x="6" y="{{ y + 18 }}" font-size="12" font-weight="600" fill="#1B2420">Siklus #{{ it.id_siklus }} ({{ it.kode_kolam }})</text>
+      <rect x="175" y="{{ y + 4 }}" width="340" height="20" rx="4" fill="#EEF2EF"/>
+      <rect x="175" y="{{ y + 4 }}" width="{{ [bar_w, 340]|min }}" height="20" rx="4" fill="{{ bar_color }}"/>
+      <text x="528" y="{{ y + 18 }}" font-size="12" font-weight="700" fill="#1B2420">FCR {{ "%.2f"|format(it.fcr) }} ({{ it.status_siklus }})</text>
+      {% endfor %}
+    </svg>
+  </div>
+  {% else %}
+  <div class="alert-box alert-warn">Tidak ada data siklus yang cocok dengan kriteria filter periode/status ini.</div>
+  {% endif %}
+</section>
+
+<section class="card">
+  <div class="card-header">
+    <div>
+      <h3>Tabel Rekapitulasi Evaluasi Siklus Budi Daya</h3>
+      <p class="card-desc">Seluruh angka ditarik langsung dari log_pakan_harian, penjualan_panen, dan evaluasi_siklus_fcr.</p>
+    </div>
+  </div>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Siklus &amp; Kolam</th>
+          <th>Tgl Tebar</th>
+          <th class="num">Total Pakan</th>
+          <th class="num">Panen / Est. Netto</th>
+          <th class="num">FCR (BR-07)</th>
+          <th class="num">Pendapatan Tunai</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for it in items %}
+        <tr>
+          <td><strong>Siklus #{{ it.id_siklus }}</strong> - {{ it.nama_kolam }}</td>
+          <td class="tabular">{{ it.tanggal_tebar }}</td>
+          <td class="num">{{ "%.1f"|format(it.pakan_kg) }} kg</td>
+          <td class="num">{{ "%.1f"|format(it.netto_kg) }} kg</td>
+          <td class="num">
+            <span class="badge {% if it.fcr <= 1.5 %}badge-ok{% else %}badge-warn{% endif %}">{{ "%.2f"|format(it.fcr) }}</span>
+          </td>
+          <td class="num">
+            {% if it.omzet_rp > 0 %}
+            <strong>Rp {{ "{:,}".format(it.omzet_rp|int).replace(",", ".") }}</strong><br><small>{{ it.kode_transaksi }}</small>
+            {% else %}
+            Berjalan
+            {% endif %}
+          </td>
+          <td><span class="badge {% if it.status_siklus == 'Selesai' %}badge-ok{% else %}badge-neutral{% endif %}">{{ it.status_siklus }}</span></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}
