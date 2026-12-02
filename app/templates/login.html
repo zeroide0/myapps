@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Masuk Sistem - SIMBA-GURAME</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+  <section class="login-shell">
+    <div class="login-card">
+      <div class="login-brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M2 12c2.5-4.5 6.5-6.5 11-6.5 3.8 0 6.8 1.5 9 6.5-2.2 5-5.2 6.5-9 6.5-4.5 0-8.5-2-11-6.5Z"/>
+            <circle cx="16.5" cy="11.5" r="0.8"/>
+          </svg>
+        </div>
+        <div>
+          <span class="proto-badge">SISTEM MANAJEMEN BUDI DAYA GURAME</span>
+          <h1 class="login-title">SIMBA-GURAME</h1>
+          <p class="login-subtitle">Masuk ke aplikasi operasional tambak (MySQL 8.0)</p>
+        </div>
+      </div>
+
+      {% if error %}
+      <div class="alert-box alert-danger" role="alert">{{ error }}</div>
+      {% endif %}
+
+      <form method="post" action="/login" class="form-stack">
+        <div class="field-group">
+          <label for="email">Email Pengguna</label>
+          <input id="email" name="email" type="email" autocomplete="username" value="{{ email_val }}" placeholder="contoh: fadli.operator@simbagurame.local" required>
+        </div>
+        <div class="field-group">
+          <label for="password">Kata Sandi</label>
+          <input id="password" name="password" type="password" autocomplete="current-password" placeholder="Masukkan kata sandi" required>
+        </div>
+        <button type="submit" class="btn btn-primary btn-full">Masuk Sistem</button>
+      </form>
+
+      <div class="preset-box">
+        <div><strong>Akun Operasional:</strong> fadli.operator@simbagurame.local</div>
+        <div><strong>Akun Pemilik/Admin:</strong> slamet.pemilik@simbagurame.local</div>
+      </div>
+    </div>
+  </section>
+</body>
+</html>

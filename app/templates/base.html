@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}SIMBA-GURAME{% endblock %}</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="Navigasi Utama">
+      <div class="sidebar-header">
+        <div class="brand-mark brand-mark-sm" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8">
+            <path d="M2 12c2.5-4.5 6.5-6.5 11-6.5 3.8 0 6.8 1.5 9 6.5-2.2 5-5.2 6.5-9 6.5-4.5 0-8.5-2-11-6.5Z"/>
+          </svg>
+        </div>
+        <div>
+          <div class="sidebar-brand">SIMBA-GURAME</div>
+          <div class="sidebar-sub">Budi Daya Pembesaran</div>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav">
+        <a href="/dashboard" class="nav-link {% if active_nav == 'dashboard' %}is-active{% endif %}">Dashboard</a>
+        <a href="/kolam" class="nav-link {% if active_nav == 'kolam' %}is-active{% endif %}">Kolam &amp; Master</a>
+        <a href="/siklus" class="nav-link {% if active_nav == 'siklus' %}is-active{% endif %}">Siklus Tebar</a>
+        <a href="/pakan" class="nav-link {% if active_nav == 'pakan' %}is-active{% endif %}">Log Pakan &amp; 3%</a>
+        {% if has_monitoring %}
+        <a href="/monitoring" class="nav-link {% if active_nav == 'monitoring' %}is-active{% endif %}">Monitoring Harian</a>
+        {% endif %}
+        {% if user and user.is_admin and has_panen %}
+        <a href="/panen" class="nav-link {% if active_nav == 'panen' %}is-active{% endif %}">Panen Multi-Keranjang</a>
+        <a href="/tengkulak" class="nav-link {% if active_nav == 'tengkulak' %}is-active{% endif %}">Mitra Tengkulak</a>
+        <a href="/laporan" class="nav-link {% if active_nav == 'laporan' %}is-active{% endif %}">Laporan &amp; FCR</a>
+        <a href="/pengguna" class="nav-link {% if active_nav == 'pengguna' %}is-active{% endif %}">Pengguna &amp; Akses</a>
+        {% endif %}
+      </nav>
+
+      <div class="sidebar-footer">
+        <div>
+          <div class="user-name">{{ user.nama_lengkap if user else '' }}</div>
+          <div class="user-role">{{ 'Pemilik / Admin (A-02)' if user and user.is_admin else 'Operator Kolam (A-01)' }}</div>
+        </div>
+        <form method="post" action="/logout">
+          <button type="submit" class="btn btn-secondary btn-full btn-sm">Keluar Sistem</button>
+        </form>
+      </div>
+    </aside>
+
+    <div class="main-wrap">
+      <header class="topbar">
+        <div>
+          <h2 class="page-title">{% block page_title %}SIMBA-GURAME{% endblock %}</h2>
+          <p class="page-subtitle">{% block page_subtitle %}Sistem Informasi Manajemen Budi Daya Ikan Gurame{% endblock %}</p>
+        </div>
+        <div class="topbar-actions">
+          <a href="/pakan" class="btn btn-primary">+ Catat Pakan</a>
+          <form method="post" action="/logout" class="mobile-only-logout">
+            <button type="submit" class="btn btn-secondary btn-sm">Keluar</button>
+          </form>
+        </div>
+      </header>
+
+      <nav class="tablet-nav" aria-label="Navigasi Tablet">
+        <a href="/dashboard" class="tab-pill {% if active_nav == 'dashboard' %}is-active{% endif %}">Dashboard</a>
+        <a href="/kolam" class="tab-pill {% if active_nav == 'kolam' %}is-active{% endif %}">Kolam</a>
+        <a href="/siklus" class="tab-pill {% if active_nav == 'siklus' %}is-active{% endif %}">Siklus</a>
+        <a href="/pakan" class="tab-pill {% if active_nav == 'pakan' %}is-active{% endif %}">Log Pakan</a>
+        {% if has_monitoring %}
+        <a href="/monitoring" class="tab-pill {% if active_nav == 'monitoring' %}is-active{% endif %}">Monitoring</a>
+        {% endif %}
+        {% if user and user.is_admin and has_panen %}
+        <a href="/panen" class="tab-pill {% if active_nav == 'panen' %}is-active{% endif %}">Panen</a>
+        <a href="/laporan" class="tab-pill {% if active_nav == 'laporan' %}is-active{% endif %}">Laporan</a>
+        {% endif %}
+        <a href="/logout" class="tab-pill">Keluar</a>
+      </nav>
+
+      <main class="main-content">
+        {% block content %}{% endblock %}
+      </main>
+    </div>
+
+    <nav class="mobile-bottom-nav" aria-label="Navigasi Seluler">
+      <a href="/dashboard" class="mnav-btn {% if active_nav == 'dashboard' %}is-active{% endif %}">Beranda</a>
+      <a href="/kolam" class="mnav-btn {% if active_nav == 'kolam' %}is-active{% endif %}">Kolam</a>
+      <a href="/pakan" class="mnav-btn {% if active_nav == 'pakan' %}is-active{% endif %}">Pakan</a>
+      {% if has_monitoring %}
+      <a href="/monitoring" class="mnav-btn {% if active_nav == 'monitoring' %}is-active{% endif %}">Pantau</a>
+      {% else %}
+      <a href="/siklus" class="mnav-btn {% if active_nav == 'siklus' %}is-active{% endif %}">Siklus</a>
+      {% endif %}
+      {% if user and user.is_admin and has_panen %}
+      <a href="/panen" class="mnav-btn {% if active_nav == 'panen' %}is-active{% endif %}">Panen</a>
+      {% endif %}
+    </nav>
+  </div>
+  {% block scripts %}{% endblock %}
+</body>
+</html>
