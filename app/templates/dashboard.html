@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% block title %}Dashboard - SIMBA-GURAME{% endblock %}
+{% block page_title %}Dashboard Operasional Kolam{% endblock %}
+{% block page_subtitle %}Ringkasan siklus aktif, dosis pakan harian 3%, dan peringatan sanitasi/panen (MySQL Live){% endblock %}
+
+{% block content %}
+<div class="alerts-stack">
+  {% for a in sanitation_alerts %}
+  <div class="alert-box alert-danger" role="alert">
+    <span><strong>Peringatan Sanitasi &amp; Amonia (UC-13):</strong> {{ a.nama_kolam }} (Siklus #{{ a.id_siklus }}) berstatus <em>{{ a.sanitation_label }}</em>. Segera lakukan sirkulasi air.</span>
+    {% if request.app.state.features.get('monitoring') %}
+    <a href="/monitoring?tab=air&siklus_id={{ a.id_siklus }}" class="btn btn-secondary btn-sm">Catat Sirkulasi Air</a>
+    {% endif %}
+  </div>
+  {% endfor %}
+
+  {% for h in harvest_ready %}
+  <div class="alert-box alert-ok" role="status">
+    <span><strong>Kandidat Siap Panen:</strong> {{ h.nama_kolam }} (Siklus #{{ h.id_siklus }}) mencapai bobot sampling {{ "%.0f"|format(h.bobot_terakhir_gram) }} g/ekor (estimasi biomassa {{ "%.1f"|format(h.biomassa_kg) }} kg).</span>
+    {% if user.is_admin and request.app.state.features.get('panen') %}
+    <a href="/panen?siklus_id={{ h.id_siklus }}" class="btn btn-secondary btn-sm">Proses Panen</a>
+    {% endif %}
+  </div>
+  {% endfor %}
+</div>
+
+<div class="kpi-grid">
+  <article class="kpi-card">
+    <div class="kpi-label">Populasi Ikan Aktif</div>
+    <div class="kpi-value tabular">{{ "{:,}".format(total_pop).replace(",", ".") }} ekor</div>
+    <div class="kpi-meta">{{ cycles|length }} siklus berjalan</div>
+  </article>
+  <article class="kpi-card">
+    <div class="kpi-label">Estimasi Total Biomassa</div>
+    <div class="kpi-value tabular">{{ "%.1f"|format(total_bio) }} kg</div>
+    <div class="kpi-meta">Akumulasi bobot sampling terakhir (BR-03)</div>
+  </article>
+  <article class="kpi-card">
+    <div class="kpi-label">Rekomendasi Pakan 3% / Hari</div>
+    <div class="kpi-value tabular">{{ "%.2f"|format(total_dosis) }} kg</div>
+    <div class="kpi-meta">Aturan dosis 3% biomassa (BR-02)</div>
+  </article>
+  <article class="kpi-card">
+    <div class="kpi-label">Kandidat Siap Panen</div>
+    <div class="kpi-value tabular">{{ ready_count }} kolam</div>
+    <div class="kpi-meta">Bobot konsumsi >= 500 g/ekor</div>
+  </article>
+</div>
+
+<section class="card">
+  <div class="card-header">
+    <div>
+      <h3>Status Siklus Kolam Aktif (UC-09)</h3>
+      <p class="card-desc">Pantau populasi hidup, estimasi biomassa, dosis pakan harian, dan kondisi sanitasi air setiap kolam.</p>
+    </div>
+    <a href="/siklus" class="btn btn-secondary btn-sm">Kelola Siklus</a>
+  </div>
+
+  {% if cycles %}
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Kolam &amp; Siklus</th>
+          <th class="num">Populasi Hidup</th>
+          <th class="num">Bobot Terakhir</th>
+          <th class="num">Biomassa (BR-03)</th>
+          <th class="num">Dosis 3%</th>
+          <th>Sanitasi Air</th>
+          <th>Aksi Cepat</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for c in cycles %}
+        <tr>
+          <td><strong>{{ c.nama_kolam }}</strong><br><small>Siklus #{{ c.id_siklus }} ({{ c.kode_kolam }})</small></td>
+          <td class="num">{{ "{:,}".format(c.populasi_saat_ini).replace(",", ".") }} ek</td>
+          <td class="num">
+            {{ "%.0f"|format(c.bobot_terakhir_gram) }} g
+            {% if c.siap_panen %}<span class="badge badge-ok">Siap Panen</span>{% endif %}
+          </td>
+          <td class="num">{{ "%.1f"|format(c.biomassa_kg) }} kg</td>
+          <td class="num"><strong>{{ "%.2f"|format(c.dosis_3_kg) }} kg</strong></td>
+          <td>
+            <span class="badge {% if c.sanitation_alert %}badge-danger{% else %}badge-ok{% endif %}">{{ c.sanitation_label }}</span>
+          </td>
+          <td>
+            <a href="/pakan?siklus_id={{ c.id_siklus }}" class="btn btn-secondary btn-sm">Input Pakan</a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="alert-box alert-warn">Belum ada siklus budi daya aktif. Silakan mulai tebar benih pada menu Siklus Tebar.</div>
+  {% endif %}
+</section>
+{% endblock %}

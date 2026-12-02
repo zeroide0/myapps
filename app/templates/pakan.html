@@ -1,0 +1,170 @@
+{% extends "base.html" %}
+{% block title %}Log Pakan &amp; Dosis 3% - SIMBA-GURAME{% endblock %}
+{% block page_title %}Pencatatan Pakan Harian &amp; Dosis 3% (UC-02, UC-05){% endblock %}
+{% block page_subtitle %}Hitung kebutuhan pelet harian otomatis berbasis biomassa dan cegah overfeeding (> 4%){% endblock %}
+
+{% block content %}
+{% if error %}
+<div class="alert-box alert-danger" role="alert">{{ error }}</div>
+{% endif %}
+{% if warning %}
+<div class="alert-box alert-warn" role="alert">{{ warning }}</div>
+{% endif %}
+{% if success %}
+<div class="alert-box alert-ok" role="status">{{ success }}</div>
+{% endif %}
+
+<div class="two-col-grid">
+  <section class="card">
+    <div class="card-header">
+      <div>
+        <h3>Form Pencatatan Pakan Harian</h3>
+        <p class="card-desc">Dosis 3%-4% dihitung otomatis dari populasi hidup dan bobot sampling terakhir.</p>
+      </div>
+    </div>
+
+    {% if cycles %}
+    <form method="post" action="/pakan/create" class="form-stack" id="form-pakan-ssr">
+      <div class="field-group">
+        <label for="id_siklus">Pilih Kolam &amp; Siklus Aktif</label>
+        <select id="id_siklus" name="id_siklus">
+          {% for c in cycles %}
+          <option
+            value="{{ c.id_siklus }}"
+            data-pop="{{ c.populasi_saat_ini }}"
+            data-bobot="{{ c.bobot_terakhir_gram }}"
+            data-bio="{{ c.biomassa_kg }}"
+            data-d3="{{ c.dosis_3_kg }}"
+            data-d4="{{ c.dosis_4_kg }}"
+            {% if selected_siklus_id == c.id_siklus %}selected{% endif %}
+          >
+            {{ c.nama_kolam }} - Siklus #{{ c.id_siklus }} ({{ "%.0f"|format(c.bobot_terakhir_gram) }} g, {{ c.populasi_saat_ini }} ek)
+          </option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="calc-banner">
+        <div class="calc-row">
+          <span>Populasi Hidup Saat Ini</span>
+          <strong class="tabular" id="ssr-pop">-</strong>
+        </div>
+        <div class="calc-row">
+          <span>Estimasi Biomassa (BR-03)</span>
+          <strong class="tabular" id="ssr-bio">-</strong>
+        </div>
+        <div class="calc-row calc-highlight">
+          <span>Rekomendasi Dosis Harian 3% (BR-02)</span>
+          <strong class="tabular" id="ssr-d3">-</strong>
+        </div>
+        <div class="calc-row">
+          <span>Batas Maksimal Aman 4%</span>
+          <strong class="tabular" id="ssr-d4">-</strong>
+        </div>
+      </div>
+
+      <div class="field-row">
+        <div class="field-group">
+          <label for="id_pakan">Jenis Pelet Apung</label>
+          <select id="id_pakan" name="id_pakan">
+            {% for jp in jenis_pakan %}
+            <option value="{{ jp.id_pakan }}" {% if jp.kode_pakan == '788-2' %}selected{% endif %}>
+              {{ jp.kode_pakan }} - {{ jp.nama_pakan }} (Rp {{ "{:,}".format(jp.harga_per_kg|int).replace(",", ".") }}/kg)
+            </option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="field-group">
+          <label for="tanggal_pakan">Tanggal Pemberian</label>
+          <input id="tanggal_pakan" name="tanggal_pakan" type="date" value="{{ today }}" required>
+        </div>
+      </div>
+
+      <div class="field-row">
+        <div class="field-group">
+          <label for="waktu_pemberian">Waktu Pemberian</label>
+          <select id="waktu_pemberian" name="waktu_pemberian">
+            <option value="Gabungan">Gabungan (Pagi + Sore)</option>
+            <option value="Pagi">Pagi</option>
+            <option value="Sore">Sore</option>
+          </select>
+        </div>
+        <div class="field-group">
+          <label for="berat_pakan_kg">Berat Pakan Aktual (kg)</label>
+          <input id="berat_pakan_kg" name="berat_pakan_kg" type="number" step="0.01" value="{{ last_berat }}" placeholder="contoh: 23.18" required>
+        </div>
+      </div>
+
+      <div class="field-group">
+        <label for="catatan">Catatan Operasional (Opsional)</label>
+        <input id="catatan" name="catatan" type="text" placeholder="contoh: Nafsu makan responsif cuaca cerah">
+      </div>
+
+      <div id="js-overfeed-alert" class="alert-box alert-warn" {% if not show_overfeed_confirm %}hidden{% endif %}>
+        Potensi overfeeding terdeteksi: jumlah melebihi batas 4% biomassa.
+      </div>
+
+      <label id="overfeed-wrap" class="check-row" {% if not show_overfeed_confirm %}hidden{% endif %}>
+        <input type="checkbox" name="konfirmasi_overfeeding" value="1" {% if show_overfeed_confirm %}checked{% endif %}>
+        <span>Konfirmasi khusus operator: tetap simpan pemberian pakan melebihi 4% biomassa.</span>
+      </label>
+
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary">Simpan Log Pakan</button>
+        <button type="button" class="btn btn-secondary" id="btn-apply-d3">Isi Rekomendasi 3%</button>
+      </div>
+    </form>
+    {% else %}
+    <div class="alert-box alert-warn">Belum ada siklus aktif untuk dicatat pakannya.</div>
+    {% endif %}
+  </section>
+
+  <section class="card">
+    <div class="card-header">
+      <div>
+        <h3>Riwayat Log Pakan Harian</h3>
+        <p class="card-desc">Pencarian dan penyaringan riwayat konsumsi pakan dari basis data MySQL.</p>
+      </div>
+      <form method="get" action="/pakan" class="form-actions">
+        <input type="text" name="q" value="{{ q }}" placeholder="Cari kode pelet / catatan..." class="compact-input">
+        <select name="kolam_id" class="compact-input">
+          <option value="">Semua Kolam</option>
+          {% for kl in all_kolam %}
+          <option value="{{ kl.id_kolam }}" {% if filter_kolam_id == kl.id_kolam %}selected{% endif %}>{{ kl.kode_kolam }}</option>
+          {% endfor %}
+        </select>
+        <button type="submit" class="btn btn-secondary btn-sm">Cari</button>
+      </form>
+    </div>
+
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Tanggal</th>
+            <th>Kolam</th>
+            <th>Pelet</th>
+            <th class="num">Berat (kg)</th>
+            <th>Operator</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for lg in logs %}
+          <tr>
+            <td class="tabular">{{ lg.tanggal_pakan }}<br><small>{{ lg.waktu_pemberian }}</small></td>
+            <td><strong>{{ lg.nama_kolam }}</strong></td>
+            <td>{{ lg.kode_pakan }}<br><small>{{ lg.catatan or '-' }}</small></td>
+            <td class="num"><strong>{{ "%.2f"|format(lg.berat_pakan_kg) }} kg</strong></td>
+            <td>{{ lg.nama_operator }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="/static/js/app.js"></script>
+{% endblock %}
