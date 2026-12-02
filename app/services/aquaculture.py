@@ -108,7 +108,7 @@ def fetch_active_cycle_summaries() -> list[dict[str, Any]]:
         bobot_g = float(r["bobot_terakhir_gram"])
         bio = calc_biomassa_kg(pop, bobot_g)
         d3, d4 = calc_dosis_3_4(bio)
-        tgl_air = r["tgl_air_terakhir"]
+        tgl_air = r["tgl_air_terakhir"] or r["tanggal_tebar"]
         days_since = (today - tgl_air).days if tgl_air else None
         is_alert, air_label = check_sanitation_alert(days_since, r["bau_amonia_terakhir"])
         enriched.append(

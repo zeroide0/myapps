@@ -91,11 +91,19 @@ def create_tengkulak(
 def update_tengkulak(
     request: Request,
     id_tengkulak: int,
-    nama_tengkulak: str = Form(...),
-    no_hp: str = Form(...),
-    wilayah_asal: str = Form(...),
+    nama_tengkulak: str = Form(""),
+    no_hp: str = Form(""),
+    wilayah_asal: str = Form(""),
     user: SessionUser = Depends(require_admin),
 ):
+    if not nama_tengkulak.strip() or not no_hp.strip() or not wilayah_asal.strip():
+        return _render_tengkulak(
+            request,
+            user,
+            edit_id=id_tengkulak,
+            error="Nama mitra tengkulak, nomor HP, dan wilayah asal tidak boleh kosong.",
+            status_code=status.HTTP_400_BAD_REQUEST,
+        )
     execute(
         "UPDATE tengkulak SET nama_tengkulak=%s, no_hp=%s, wilayah_asal=%s WHERE id_tengkulak=%s",
         (nama_tengkulak.strip(), no_hp.strip(), wilayah_asal.strip(), id_tengkulak),

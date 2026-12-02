@@ -147,5 +147,12 @@ def create_siklus(
             """,
             (new_id, user.id_pengguna, tanggal_tebar, bobot_rata_awal_gram, ukuran_awal_cm, "Sampling awal saat tebar benih"),
         )
+        cur.execute(
+            """
+            INSERT INTO log_kualitas_air (id_siklus, id_operator, tanggal_cek, warna_air, bau_amonia, status_sirkulasi_air, catatan)
+            VALUES (%s, %s, %s, 'Hijau Cerah Stabil', 'Normal', 1, 'Air pengisian awal tebar benih')
+            """,
+            (new_id, user.id_pengguna, tanggal_tebar),
+        )
 
     return RedirectResponse("/siklus?msg=Siklus+tebar+benih+baru+berhasil+dimulai.", status_code=status.HTTP_303_SEE_OTHER)

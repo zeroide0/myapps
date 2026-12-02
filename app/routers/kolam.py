@@ -146,6 +146,13 @@ def update_kolam(
 ):
     kode = kode_kolam.strip().upper()
     nama = nama_kolam.strip()
+    if jenis_konstruksi not in ("Tanah", "Terpal", "Beton"):
+        return _render_kolam(
+            request, user,
+            error="Jenis konstruksi harus berupa Tanah, Terpal, atau Beton.",
+            edit_id=id_kolam,
+            status_code=status.HTTP_400_BAD_REQUEST,
+        )
     if not kode or not nama or luas_m2 <= 0 or kapasitas_ekor <= 0:
         return _render_kolam(
             request, user,

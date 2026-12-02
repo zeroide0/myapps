@@ -119,6 +119,13 @@ def add_sampling(
     catatan: str = Form(""),
     user: SessionUser = Depends(require_user),
 ):
+    cyc = fetch_one("SELECT status_siklus FROM siklus_budidaya WHERE id_siklus = %s", (id_siklus,))
+    if not cyc or cyc["status_siklus"] != "Aktif":
+        return _render_monitoring(
+            request, user, tab="sampling", siklus_id=id_siklus,
+            error="Validasi siklus gagal: Sampling hanya dapat dicatat pada siklus berstatus Aktif.",
+            status_code=status.HTTP_400_BAD_REQUEST,
+        )
     if bobot_rata_gram <= 0 or panjang_rata_cm <= 0:
         return _render_monitoring(
             request, user, tab="sampling", siklus_id=id_siklus,
@@ -200,6 +207,13 @@ def add_kualitas_air(
     catatan: str = Form(""),
     user: SessionUser = Depends(require_user),
 ):
+    cyc = fetch_one("SELECT status_siklus FROM siklus_budidaya WHERE id_siklus = %s", (id_siklus,))
+    if not cyc or cyc["status_siklus"] != "Aktif":
+        return _render_monitoring(
+            request, user, tab="air", siklus_id=id_siklus,
+            error="Validasi siklus gagal: Log kualitas air hanya dapat dicatat pada siklus berstatus Aktif.",
+            status_code=status.HTTP_400_BAD_REQUEST,
+        )
     amonia_val = bau_amonia if bau_amonia in ("Normal", "Sedang", "Pekat") else "Normal"
     sirk_flag = 1 if status_sirkulasi_air else 0
     if sirk_flag and amonia_val == "Pekat":
