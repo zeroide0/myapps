@@ -1,0 +1,209 @@
+{% extends "base.html" %}
+{% block title %}Monitoring Harian - SIMBA-GURAME{% endblock %}
+{% block page_title %}Monitoring Pertumbuhan, Mortalitas &amp; Kualitas Air{% endblock %}
+{% block page_subtitle %}Integrasi sampling bobot (BR-03), pengurangan populasi otomatis (BR-04), dan peringatan sanitasi (UC-13){% endblock %}
+
+{% block content %}
+{% if error %}
+<div class="alert-box alert-danger" role="alert">{{ error }}</div>
+{% endif %}
+{% if success %}
+<div class="alert-box alert-ok" role="status">{{ success }}</div>
+{% endif %}
+
+<div class="subtabs" role="tablist">
+  <a href="/monitoring?tab=sampling" class="subtab {% if tab == 'sampling' %}is-active{% endif %}">Sampling Bobot (UC-04)</a>
+  <a href="/monitoring?tab=mortalitas" class="subtab {% if tab == 'mortalitas' %}is-active{% endif %}">Mortalitas Ikan (UC-03)</a>
+  <a href="/monitoring?tab=air" class="subtab {% if tab == 'air' %}is-active{% endif %}">Kualitas Air &amp; Sanitasi (UC-06/13)</a>
+</div>
+
+<div class="two-col-grid">
+  <section class="card">
+    <div class="card-header">
+      <div>
+        <h3>
+          {% if tab == 'sampling' %}Riwayat Sampling Bobot{% elif tab == 'mortalitas' %}Riwayat Mortalitas &amp; Penanganan{% else %}Riwayat Kualitas Air &amp; Sirkulasi{% endif %}
+        </h3>
+        <p class="card-desc">Gunakan kotak pencarian untuk menelusuri histori berdasarkan nama kolam atau keterangan.</p>
+      </div>
+      <form method="get" action="/monitoring" class="form-actions">
+        <input type="hidden" name="tab" value="{{ tab }}">
+        <input type="text" name="q" value="{{ q }}" placeholder="Cari kolam / catatan..." class="compact-input">
+        <button type="submit" class="btn btn-secondary btn-sm">Cari</button>
+      </form>
+    </div>
+
+    <div class="table-wrap">
+      {% if tab == 'sampling' %}
+      <table class="data-table">
+        <thead>
+          <tr><th>Tanggal</th><th>Kolam</th><th class="num">Bobot</th><th class="num">Panjang</th><th>Catatan</th></tr>
+        </thead>
+        <tbody>
+          {% for r in sampling_logs %}
+          <tr>
+            <td class="tabular">{{ r.tanggal_sampling }}</td>
+            <td><strong>{{ r.nama_kolam }}</strong></td>
+            <td class="num"><strong>{{ "%.0f"|format(r.bobot_rata_gram) }} g</strong></td>
+            <td class="num">{{ "%.1f"|format(r.panjang_rata_cm) }} cm</td>
+            <td>{{ r.catatan or '-' }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% elif tab == 'mortalitas' %}
+      <table class="data-table">
+        <thead>
+          <tr><th>Tanggal</th><th>Kolam</th><th class="num">Mati</th><th>Penyebab</th><th>Tindakan</th></tr>
+        </thead>
+        <tbody>
+          {% for r in mort_logs %}
+          <tr>
+            <td class="tabular">{{ r.tanggal_kejadian }}</td>
+            <td><strong>{{ r.nama_kolam }}</strong></td>
+            <td class="num"><span class="badge badge-danger">{{ r.jumlah_mati }} ek</span></td>
+            <td>{{ r.dugaan_penyebab }}</td>
+            <td>{{ r.tindakan_penanganan }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+      <table class="data-table">
+        <thead>
+          <tr><th>Tanggal</th><th>Kolam</th><th>Warna Air</th><th>Amonia</th><th>Sirkulasi</th></tr>
+        </thead>
+        <tbody>
+          {% for r in air_logs %}
+          <tr>
+            <td class="tabular">{{ r.tanggal_cek }}</td>
+            <td><strong>{{ r.nama_kolam }}</strong></td>
+            <td>{{ r.warna_air }}</td>
+            <td><span class="badge {% if r.bau_amonia == 'Pekat' %}badge-danger{% elif r.bau_amonia == 'Sedang' %}badge-warn{% else %}badge-ok{% endif %}">{{ r.bau_amonia }}</span></td>
+            <td>{% if r.status_sirkulasi_air %}<span class="badge badge-ok">Diganti/Sirkulasi</span>{% else %}<span class="badge badge-neutral">Pantau Saja</span>{% endif %}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% endif %}
+    </div>
+  </section>
+
+  <section class="card">
+    {% if tab == 'sampling' %}
+    <div class="card-header">
+      <div><h3>Input Sampling Pertumbuhan</h3><p class="card-desc">Memperbarui estimasi biomassa dan dosis 3% secara otomatis.</p></div>
+    </div>
+    <form method="post" action="/monitoring/sampling" class="form-stack">
+      <div class="field-group">
+        <label for="s_id_siklus">Kolam &amp; Siklus Aktif</label>
+        <select id="s_id_siklus" name="id_siklus">
+          {% for c in cycles %}
+          <option value="{{ c.id_siklus }}" {% if selected_siklus_id == c.id_siklus %}selected{% endif %}>{{ c.nama_kolam }} (#{{ c.id_siklus }} - {{ c.populasi_saat_ini }} ek)</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="field-row">
+        <div class="field-group">
+          <label for="tanggal_sampling">Tanggal Sampling</label>
+          <input id="tanggal_sampling" name="tanggal_sampling" type="date" value="{{ today }}" required>
+        </div>
+        <div class="field-group">
+          <label for="bobot_rata_gram">Bobot Rata-rata (gram)</label>
+          <input id="bobot_rata_gram" name="bobot_rata_gram" type="number" step="1" min="1" placeholder="contoh: 340" required>
+        </div>
+      </div>
+      <div class="field-row">
+        <div class="field-group">
+          <label for="panjang_rata_cm">Panjang Rata-rata (cm)</label>
+          <input id="panjang_rata_cm" name="panjang_rata_cm" type="number" step="0.1" min="1" value="21.0" required>
+        </div>
+        <div class="field-group">
+          <label for="s_catatan">Catatan</label>
+          <input id="s_catatan" name="catatan" type="text" placeholder="contoh: Sampling rutin">
+        </div>
+      </div>
+      <button type="submit" class="btn btn-primary">Simpan Hasil Sampling</button>
+    </form>
+
+    {% elif tab == 'mortalitas' %}
+    <div class="card-header">
+      <div><h3>Catat Mortalitas (BR-04)</h3><p class="card-desc">Populasi hidup siklus otomatis berkurang sesuai jumlah kematian.</p></div>
+    </div>
+    <form method="post" action="/monitoring/mortalitas" class="form-stack">
+      <div class="field-group">
+        <label for="m_id_siklus">Kolam &amp; Siklus Aktif</label>
+        <select id="m_id_siklus" name="id_siklus">
+          {% for c in cycles %}
+          <option value="{{ c.id_siklus }}" {% if selected_siklus_id == c.id_siklus %}selected{% endif %}>{{ c.nama_kolam }} (#{{ c.id_siklus }} - Hidup {{ c.populasi_saat_ini }} ek)</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="field-row">
+        <div class="field-group">
+          <label for="tanggal_kejadian">Tanggal Kejadian</label>
+          <input id="tanggal_kejadian" name="tanggal_kejadian" type="date" value="{{ today }}" required>
+        </div>
+        <div class="field-group">
+          <label for="jumlah_mati">Jumlah Ikan Mati (ekor)</label>
+          <input id="jumlah_mati" name="jumlah_mati" type="number" step="1" value="5" required>
+        </div>
+      </div>
+      <div class="field-group">
+        <label for="dugaan_penyebab">Dugaan Penyebab</label>
+        <input id="dugaan_penyebab" name="dugaan_penyebab" type="text" value="Gejala Aeromonas / Jamur" required>
+      </div>
+      <div class="field-group">
+        <label for="tindakan_penanganan">Tindakan Penanganan</label>
+        <input id="tindakan_penanganan" name="tindakan_penanganan" type="text" value="Pisahkan ikan sakit &amp; ganti 30% air kolam" required>
+      </div>
+      <button type="submit" class="btn btn-primary">Simpan Log Mortalitas</button>
+    </form>
+
+    {% else %}
+    <div class="card-header">
+      <div><h3>Catat Kualitas Air &amp; Sirkulasi (UC-13)</h3><p class="card-desc">Sirkulasi air memperbarui status kolam dan mereset peringatan 21 hari.</p></div>
+    </div>
+    <form method="post" action="/monitoring/air" class="form-stack">
+      <div class="field-group">
+        <label for="a_id_siklus">Kolam &amp; Siklus Aktif</label>
+        <select id="a_id_siklus" name="id_siklus">
+          {% for c in cycles %}
+          <option value="{{ c.id_siklus }}" {% if selected_siklus_id == c.id_siklus %}selected{% endif %}>{{ c.nama_kolam }} (#{{ c.id_siklus }} - {{ c.sanitation_label }})</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="field-row">
+        <div class="field-group">
+          <label for="tanggal_cek">Tanggal Pemeriksaan</label>
+          <input id="tanggal_cek" name="tanggal_cek" type="date" value="{{ today }}" required>
+        </div>
+        <div class="field-group">
+          <label for="warna_air">Kondisi Warna Air</label>
+          <input id="warna_air" name="warna_air" type="text" value="Hijau Cerah Stabil" required>
+        </div>
+      </div>
+      <div class="field-row">
+        <div class="field-group">
+          <label for="bau_amonia">Bau Amonia</label>
+          <select id="bau_amonia" name="bau_amonia">
+            <option value="Normal">Normal</option>
+            <option value="Sedang">Sedang</option>
+            <option value="Pekat">Pekat (Bahaya)</option>
+          </select>
+        </div>
+        <div class="field-group">
+          <label for="a_catatan">Catatan Sanitasi</label>
+          <input id="a_catatan" name="catatan" type="text" value="Sirkulasi dasar dan air baru">
+        </div>
+      </div>
+      <label class="check-row">
+        <input type="checkbox" name="status_sirkulasi_air" value="1" checked>
+        <span>Dilakukan pengurasan / sirkulasi air bersih hari ini</span>
+      </label>
+      <button type="submit" class="btn btn-primary">Simpan Log Kualitas Air</button>
+    </form>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}
