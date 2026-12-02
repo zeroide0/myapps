@@ -260,9 +260,12 @@ INSERT INTO log_pakan_harian (id_siklus, id_pakan, id_operator, tanggal_pakan, w
 (1, 5, 2, '2026-10-12', 'Pagi', 30.0, 2350.0, 'Puasa parsial jelang panen'),
 (3, 4, 2, '2026-11-30', 'Gabungan', 23.0, 772.8, 'Pakan harian dosis 3% Beton B1'),
 (3, 4, 2, '2026-12-01', 'Gabungan', 23.1, 772.8, 'Nafsu makan baik pagi dan sore'),
+(3, 3, 2, '2026-09-15', 'Gabungan', 1074.4, 520.0, 'Akumulasi konsumsi pelet fase tumbuh Siklus #3'),
 (4, 5, 4, '2026-11-30', 'Gabungan', 46.2, 1544.4, 'Pembesaran finisher Tanah C1'),
 (4, 5, 4, '2026-12-01', 'Gabungan', 46.0, 1544.4, 'Persiapan panen konsumsi >= 5 ons'),
-(5, 3, 3, '2026-12-01', 'Gabungan', 9.4, 315.0, 'Pembesaran awal Terpal A2');
+(4, 4, 4, '2026-08-20', 'Gabungan', 1797.8, 1100.0, 'Akumulasi konsumsi pelet fase tumbuh Siklus #4'),
+(5, 3, 3, '2026-12-01', 'Gabungan', 9.4, 315.0, 'Pembesaran awal Terpal A2'),
+(5, 2, 3, '2026-10-15', 'Gabungan', 475.6, 180.0, 'Akumulasi konsumsi pelet awal Siklus #5');
 
 -- Mortalitas Siklus 1 + Aktif
 INSERT INTO log_mortalitas (id_siklus, id_operator, tanggal_kejadian, jumlah_mati, dugaan_penyebab, tindakan_penanganan) VALUES

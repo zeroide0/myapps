@@ -103,8 +103,9 @@ def laporan_page(
 ):
     items = _build_cycle_report_rows(status_filter=status_filter, tgl_dari=tgl_dari, tgl_sampai=tgl_sampai)
     total_omzet = sum(i["omzet_rp"] for i in items)
-    total_netto_selesai = sum(i["netto_kg"] for i in items if i["status_siklus"] == "Selesai")
-    avg_fcr = round(sum(i["fcr"] for i in items) / len(items), 2) if items else 0.0
+    finished = [i for i in items if i["status_siklus"] == "Selesai"]
+    total_netto_selesai = sum(i["netto_kg"] for i in finished)
+    avg_fcr = round(sum(i["fcr"] for i in finished) / len(finished), 2) if finished else 0.0
     max_fcr_axis = max([2.0] + [i["fcr"] for i in items])
 
     return templates.TemplateResponse(
