@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+{% block title %}Siklus Tebar - SIMBA-GURAME{% endblock %}
+{% block page_title %}Manajemen Siklus Budi Daya (UC-01){% endblock %}
+{% block page_subtitle %}Pantau siklus pembesaran aktif dan mulai tebar benih siap pelet sesuai aturan BR-01{% endblock %}
+
+{% block content %}
+{% if error %}
+<div class="alert-box alert-danger" role="alert">{{ error }}</div>
+{% endif %}
+{% if success %}
+<div class="alert-box alert-ok" role="status">{{ success }}</div>
+{% endif %}
+
+<div class="two-col-grid">
+  <section class="card">
+    <div class="card-header">
+      <div>
+        <h3>Riwayat &amp; Siklus Aktif</h3>
+        <p class="card-desc">Setiap siklus melacak perubahan populasi sejak tebar benih hingga panen tunai.</p>
+      </div>
+      <form method="get" action="/siklus" class="form-actions">
+        <select name="status_filter" class="compact-input">
+          <option value="all" {% if status_filter == 'all' %}selected{% endif %}>Semua Status</option>
+          <option value="Aktif" {% if status_filter == 'Aktif' %}selected{% endif %}>Aktif</option>
+          <option value="Selesai" {% if status_filter == 'Selesai' %}selected{% endif %}>Selesai</option>
+        </select>
+        <button type="submit" class="btn btn-secondary btn-sm">Filter</button>
+      </form>
+    </div>
+
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Siklus &amp; Kolam</th>
+            <th>Tebar Awal</th>
+            <th class="num">Populasi Hidup</th>
+            <th class="num">Ukuran Awal</th>
+            <th>Operator</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for s in siklus_list %}
+          <tr>
+            <td><strong>#{{ s.id_siklus }} - {{ s.nama_kolam }}</strong><br><small>{{ s.tanggal_tebar }}</small></td>
+            <td class="num">{{ "{:,}".format(s.jumlah_tebar_awal).replace(",", ".") }} ek</td>
+            <td class="num">{{ "{:,}".format(s.populasi_saat_ini).replace(",", ".") }} ek</td>
+            <td class="num">{{ "%.1f"|format(s.ukuran_awal_cm) }} cm</td>
+            <td>{{ s.nama_operator }}</td>
+            <td><span class="badge {% if s.status_siklus == 'Aktif' %}badge-ok{% else %}badge-neutral{% endif %}">{{ s.status_siklus }}</span></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-header">
+      <div>
+        <h3>Mulai Siklus Tebar Benih Baru</h3>
+        <p class="card-desc">Aturan Bisnis BR-01: Bibit gurame siap pelet minimal 5.0 cm (standar 7-8 cm).</p>
+      </div>
+    </div>
+
+    {% if available_pools %}
+    <form method="post" action="/siklus/create" class="form-stack">
+      <div class="field-group">
+        <label for="id_kolam">Pilih Kolam Kosong Tersedia</label>
+        <select id="id_kolam" name="id_kolam">
+          {% for p in available_pools %}
+          <option value="{{ p.id_kolam }}">{{ p.kode_kolam }} - {{ p.nama_kolam }} (Maks {{ p.kapasitas_ekor }} ek)</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="field-row">
+        <div class="field-group">
+          <label for="tanggal_tebar">Tanggal Tebar</label>
+          <input id="tanggal_tebar" name="tanggal_tebar" type="date" value="{{ today }}" required>
+        </div>
+        <div class="field-group">
+          <label for="jumlah_tebar_awal">Jumlah Tebar (ekor)</label>
+          <input id="jumlah_tebar_awal" name="jumlah_tebar_awal" type="number" min="1" value="1800" required>
+        </div>
+      </div>
+      <div class="field-row">
+        <div class="field-group">
+          <label for="ukuran_awal_cm">Ukuran Benih (cm, min 5.0)</label>
+          <input id="ukuran_awal_cm" name="ukuran_awal_cm" type="number" step="0.5" value="7.5" required>
+        </div>
+        <div class="field-group">
+          <label for="bobot_rata_awal_gram">Bobot Rata Awal (gram/ekor)</label>
+          <input id="bobot_rata_awal_gram" name="bobot_rata_awal_gram" type="number" step="0.5" value="12.5" required>
+        </div>
+      </div>
+      <button type="submit" class="btn btn-primary">Simpan Siklus Tebar</button>
+    </form>
+    {% else %}
+    <div class="alert-box alert-warn">Seluruh kolam aktif saat ini sedang terisi siklus berjalan. Tambahkan kolam baru terlebih dahulu di menu Kolam &amp; Master.</div>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

@@ -1,0 +1,126 @@
+{% extends "base.html" %}
+{% block title %}Kolam &amp; Master - SIMBA-GURAME{% endblock %}
+{% block page_title %}Master Data Kolam Budi Daya{% endblock %}
+{% block page_subtitle %}Kelola inventaris kolam Tanah, Terpal, dan Beton beserta validasi kapasitas{% endblock %}
+
+{% block content %}
+{% if error %}
+<div class="alert-box alert-danger" role="alert">{{ error }}</div>
+{% endif %}
+{% if success %}
+<div class="alert-box alert-ok" role="status">{{ success }}</div>
+{% endif %}
+
+<div class="two-col-grid">
+  <section class="card">
+    <div class="card-header">
+      <div>
+        <h3>Daftar Kolam Terdaftar</h3>
+        <p class="card-desc">Kolam yang memiliki riwayat siklus dilindungi oleh constraint Foreign Key saat dihapus.</p>
+      </div>
+      <form method="get" action="/kolam" class="form-actions">
+        <input type="text" name="q" value="{{ q }}" placeholder="Cari kode/nama..." class="compact-input">
+        <select name="status_filter" class="compact-input">
+          <option value="all" {% if status_filter == 'all' %}selected{% endif %}>Semua Status</option>
+          <option value="aktif" {% if status_filter == 'aktif' %}selected{% endif %}>Aktif</option>
+          <option value="nonaktif" {% if status_filter == 'nonaktif' %}selected{% endif %}>Nonaktif</option>
+        </select>
+        <button type="submit" class="btn btn-secondary btn-sm">Cari</button>
+      </form>
+    </div>
+
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Kode &amp; Nama Kolam</th>
+            <th>Konstruksi</th>
+            <th class="num">Luas (m2)</th>
+            <th class="num">Kapasitas</th>
+            <th>Riwayat</th>
+            <th>Aksi</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for k in kolam_list %}
+          <tr>
+            <td><strong>{{ k.kode_kolam }}</strong><br><small>{{ k.nama_kolam }}</small></td>
+            <td>{{ k.jenis_konstruksi }}</td>
+            <td class="num">{{ "%.1f"|format(k.luas_m2) }}</td>
+            <td class="num">{{ "{:,}".format(k.kapasitas_ekor).replace(",", ".") }} ek</td>
+            <td><span class="badge badge-neutral">{{ k.jumlah_siklus }} siklus</span></td>
+            <td>
+              <div class="form-actions">
+                <a href="/kolam?edit_id={{ k.id_kolam }}" class="btn btn-secondary btn-sm">Edit</a>
+                <form method="post" action="/kolam/{{ k.id_kolam }}/delete">
+                  <button type="submit" class="btn btn-danger-ghost">Hapus</button>
+                </form>
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-header">
+      <div>
+        <h3>{% if edit_row %}Edit Kolam: {{ edit_row.kode_kolam }}{% else %}Tambah Kolam Baru{% endif %}</h3>
+        <p class="card-desc">Gunakan data aktual ukuran kolam pembesaran untuk akurasi manajemen siklus.</p>
+      </div>
+    </div>
+
+    <form method="post" action="{% if edit_row %}/kolam/{{ edit_row.id_kolam }}/update{% else %}/kolam/create{% endif %}" class="form-stack">
+      <div class="field-row">
+        <div class="field-group">
+          <label for="kode_kolam">Kode Kolam</label>
+          <input id="kode_kolam" name="kode_kolam" type="text" required value="{{ edit_row.kode_kolam if edit_row else '' }}" placeholder="contoh: KLM-C2">
+        </div>
+        <div class="field-group">
+          <label for="jenis_konstruksi">Jenis Konstruksi</label>
+          <select id="jenis_konstruksi" name="jenis_konstruksi">
+            {% for opt in ['Terpal', 'Beton', 'Tanah'] %}
+            <option value="{{ opt }}" {% if edit_row and edit_row.jenis_konstruksi == opt %}selected{% endif %}>{{ opt }}</option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+
+      <div class="field-group">
+        <label for="nama_kolam">Nama Kolam</label>
+        <input id="nama_kolam" name="nama_kolam" type="text" required value="{{ edit_row.nama_kolam if edit_row else '' }}" placeholder="contoh: Kolam Tanah Cadangan C2">
+      </div>
+
+      <div class="field-row">
+        <div class="field-group">
+          <label for="luas_m2">Luas Permukaan (m2)</label>
+          <input id="luas_m2" name="luas_m2" type="number" step="0.1" required value="{{ edit_row.luas_m2 if edit_row else '50' }}">
+        </div>
+        <div class="field-group">
+          <label for="kapasitas_ekor">Kapasitas Maksimal (ekor)</label>
+          <input id="kapasitas_ekor" name="kapasitas_ekor" type="number" step="1" required value="{{ edit_row.kapasitas_ekor if edit_row else '2500' }}">
+        </div>
+      </div>
+
+      {% if edit_row %}
+      <div class="field-group">
+        <label for="status_aktif">Status Operasional</label>
+        <select id="status_aktif" name="status_aktif">
+          <option value="1" {% if edit_row.status_aktif %}selected{% endif %}>Aktif</option>
+          <option value="0" {% if not edit_row.status_aktif %}selected{% endif %}>Nonaktif</option>
+        </select>
+      </div>
+      {% endif %}
+
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary">{% if edit_row %}Simpan Perubahan{% else %}Simpan Kolam Baru{% endif %}</button>
+        {% if edit_row %}
+        <a href="/kolam" class="btn btn-secondary">Batal Edit</a>
+        {% endif %}
+      </div>
+    </form>
+  </section>
+</div>
+{% endblock %}

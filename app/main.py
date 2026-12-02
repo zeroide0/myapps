@@ -10,11 +10,12 @@ from fastapi.staticfiles import StaticFiles
 
 from app.auth import LoginRequiredError, get_current_user
 from app.config import settings
-from app.routers import auth
+from app.routers import auth, kolam, siklus
 
 APP_DIR = Path(__file__).resolve().parent
 
 app = FastAPI(title=settings.app_name)
+app.state.features = {"monitoring": False, "panen": False}
 app.mount("/static", StaticFiles(directory=str(APP_DIR / "static")), name="static")
 
 
@@ -30,3 +31,5 @@ def root(request: Request):
 
 
 app.include_router(auth.router)
+app.include_router(kolam.router)
+app.include_router(siklus.router)

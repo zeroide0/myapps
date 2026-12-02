@@ -26,10 +26,10 @@
         <a href="/kolam" class="nav-link {% if active_nav == 'kolam' %}is-active{% endif %}">Kolam &amp; Master</a>
         <a href="/siklus" class="nav-link {% if active_nav == 'siklus' %}is-active{% endif %}">Siklus Tebar</a>
         <a href="/pakan" class="nav-link {% if active_nav == 'pakan' %}is-active{% endif %}">Log Pakan &amp; 3%</a>
-        {% if has_monitoring %}
+        {% if request.app.state.features.get('monitoring') %}
         <a href="/monitoring" class="nav-link {% if active_nav == 'monitoring' %}is-active{% endif %}">Monitoring Harian</a>
         {% endif %}
-        {% if user and user.is_admin and has_panen %}
+        {% if user and user.is_admin and request.app.state.features.get('panen') %}
         <a href="/panen" class="nav-link {% if active_nav == 'panen' %}is-active{% endif %}">Panen Multi-Keranjang</a>
         <a href="/tengkulak" class="nav-link {% if active_nav == 'tengkulak' %}is-active{% endif %}">Mitra Tengkulak</a>
         <a href="/laporan" class="nav-link {% if active_nav == 'laporan' %}is-active{% endif %}">Laporan &amp; FCR</a>
@@ -67,10 +67,10 @@
         <a href="/kolam" class="tab-pill {% if active_nav == 'kolam' %}is-active{% endif %}">Kolam</a>
         <a href="/siklus" class="tab-pill {% if active_nav == 'siklus' %}is-active{% endif %}">Siklus</a>
         <a href="/pakan" class="tab-pill {% if active_nav == 'pakan' %}is-active{% endif %}">Log Pakan</a>
-        {% if has_monitoring %}
+        {% if request.app.state.features.get('monitoring') %}
         <a href="/monitoring" class="tab-pill {% if active_nav == 'monitoring' %}is-active{% endif %}">Monitoring</a>
         {% endif %}
-        {% if user and user.is_admin and has_panen %}
+        {% if user and user.is_admin and request.app.state.features.get('panen') %}
         <a href="/panen" class="tab-pill {% if active_nav == 'panen' %}is-active{% endif %}">Panen</a>
         <a href="/laporan" class="tab-pill {% if active_nav == 'laporan' %}is-active{% endif %}">Laporan</a>
         {% endif %}
@@ -86,12 +86,12 @@
       <a href="/dashboard" class="mnav-btn {% if active_nav == 'dashboard' %}is-active{% endif %}">Beranda</a>
       <a href="/kolam" class="mnav-btn {% if active_nav == 'kolam' %}is-active{% endif %}">Kolam</a>
       <a href="/pakan" class="mnav-btn {% if active_nav == 'pakan' %}is-active{% endif %}">Pakan</a>
-      {% if has_monitoring %}
+      {% if request.app.state.features.get('monitoring') %}
       <a href="/monitoring" class="mnav-btn {% if active_nav == 'monitoring' %}is-active{% endif %}">Pantau</a>
       {% else %}
       <a href="/siklus" class="mnav-btn {% if active_nav == 'siklus' %}is-active{% endif %}">Siklus</a>
       {% endif %}
-      {% if user and user.is_admin and has_panen %}
+      {% if user and user.is_admin and request.app.state.features.get('panen') %}
       <a href="/panen" class="mnav-btn {% if active_nav == 'panen' %}is-active{% endif %}">Panen</a>
       {% endif %}
     </nav>
