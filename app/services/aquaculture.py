@@ -123,6 +123,7 @@ def fetch_active_cycle_summaries() -> list[dict[str, Any]]:
                 "sanitation_alert": is_alert,
                 "sanitation_label": air_label,
                 "siap_panen": bobot_g >= 500.0,
+                "bobot_benih_awal_kg": round((int(r["jumlah_tebar_awal"]) * float(r["bobot_rata_awal_gram"])) / 1000.0, 2),
                 "total_pakan_kg": float(r["total_pakan_kg"]),
             }
         )

@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block title %}Mitra Tengkulak - SIMBA-GURAME{% endblock %}
+{% block page_title %}Master Data Mitra Tengkulak (A-03){% endblock %}
+{% block page_subtitle %}Kelola daftar pengepul ikan gurame untuk integrasi langsung dengan transaksi panen tunai{% endblock %}
+
+{% block content %}
+{% if error %}<div class="alert-box alert-danger" role="alert">{{ error }}</div>{% endif %}
+{% if success %}<div class="alert-box alert-ok" role="status">{{ success }}</div>{% endif %}
+
+<div class="two-col-grid">
+  <section class="card">
+    <div class="card-header">
+      <div><h3>Daftar Mitra Tengkulak</h3><p class="card-desc">Digunakan sebagai pilihan pembeli sah pada modul Panen.</p></div>
+      <form method="get" action="/tengkulak" class="form-actions">
+        <input type="text" name="q" value="{{ q }}" placeholder="Cari nama / wilayah..." class="compact-input">
+        <button type="submit" class="btn btn-secondary btn-sm">Cari</button>
+      </form>
+    </div>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr><th>Nama Tengkulak</th><th>Kontak HP</th><th>Wilayah Asal</th><th class="num">Transaksi</th><th>Aksi</th></tr>
+        </thead>
+        <tbody>
+          {% for t in tengkulak_list %}
+          <tr>
+            <td><strong>{{ t.nama_tengkulak }}</strong></td>
+            <td class="tabular">{{ t.no_hp }}</td>
+            <td>{{ t.wilayah_asal }}</td>
+            <td class="num">{{ t.jumlah_transaksi }} nota</td>
+            <td>
+              <div class="form-actions">
+                <a href="/tengkulak?edit_id={{ t.id_tengkulak }}" class="btn btn-secondary btn-sm">Edit</a>
+                <form method="post" action="/tengkulak/{{ t.id_tengkulak }}/delete">
+                  <button type="submit" class="btn btn-danger-ghost">Hapus</button>
+                </form>
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-header">
+      <div><h3>{% if edit_row %}Edit Tengkulak{% else %}Tambah Mitra Tengkulak{% endif %}</h3><p class="card-desc">Isi informasi kontak dan wilayah operasi pengepul.</p></div>
+    </div>
+    <form method="post" action="{% if edit_row %}/tengkulak/{{ edit_row.id_tengkulak }}/update{% else %}/tengkulak/create{% endif %}" class="form-stack">
+      <div class="field-group">
+        <label for="nama_tengkulak">Nama Tengkulak</label>
+        <input id="nama_tengkulak" name="nama_tengkulak" type="text" required value="{{ edit_row.nama_tengkulak if edit_row else '' }}" placeholder="contoh: Pak Hendro (Wlingi)">
+      </div>
+      <div class="field-group">
+        <label for="no_hp">Nomor HP Aktif</label>
+        <input id="no_hp" name="no_hp" type="text" required value="{{ edit_row.no_hp if edit_row else '' }}" placeholder="contoh: 081234567890">
+      </div>
+      <div class="field-group">
+        <label for="wilayah_asal">Wilayah Asal</label>
+        <input id="wilayah_asal" name="wilayah_asal" type="text" required value="{{ edit_row.wilayah_asal if edit_row else '' }}" placeholder="contoh: Blitar">
+      </div>
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary">{% if edit_row %}Simpan Perubahan{% else %}Simpan Tengkulak{% endif %}</button>
+        {% if edit_row %}<a href="/tengkulak" class="btn btn-secondary">Batal Edit</a>{% endif %}
+      </div>
+    </form>
+  </section>
+</div>
+{% endblock %}

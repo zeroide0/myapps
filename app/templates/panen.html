@@ -1,0 +1,137 @@
+{% extends "base.html" %}
+{% block title %}Panen Multi-Keranjang - SIMBA-GURAME{% endblock %}
+{% block page_title %}Transaksi Panen Multi-Keranjang &amp; Tunai (UC-07, UC-14){% endblock %}
+{% block page_subtitle %}Hitung Netto otomatis tiap keranjang (BR-05), skema Tunai COD (BR-06), serta FCR akhir siklus (BR-07){% endblock %}
+
+{% block content %}
+{% if error %}<div class="alert-box alert-danger" role="alert">{{ error }}</div>{% endif %}
+{% if success %}<div class="alert-box alert-ok" role="status">{{ success }}</div>{% endif %}
+
+<div class="two-col-grid">
+  <section class="card">
+    <div class="card-header">
+      <div><h3>Form Panen &amp; Timbangan Keranjang</h3><p class="card-desc">Pastikan setiap keranjang memiliki Berat Bruto > Tara sebelum menyimpan.</p></div>
+    </div>
+
+    {% if cycles %}
+    <form method="post" action="/panen/create" class="form-stack" id="form-panen-ssr">
+      <div class="field-row">
+        <div class="field-group">
+          <label for="id_siklus">Siklus Aktif Dipanen</label>
+          <select id="id_siklus" name="id_siklus">
+            {% for c in cycles %}
+            <option
+              value="{{ c.id_siklus }}"
+              data-pakan="{{ c.total_pakan_kg }}"
+              data-benih="{{ c.bobot_benih_awal_kg }}"
+              {% if selected_siklus_id == c.id_siklus %}selected{% endif %}
+            >
+              {{ c.nama_kolam }} (#{{ c.id_siklus }}, {{ "%.0f"|format(c.bobot_terakhir_gram) }} g, pakan {{ "%.0f"|format(c.total_pakan_kg) }} kg)
+            </option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="field-group">
+          <label for="id_tengkulak">Mitra Tengkulak (A-03)</label>
+          <select id="id_tengkulak" name="id_tengkulak">
+            {% for t in tengkulak_list %}
+            <option value="{{ t.id_tengkulak }}">{{ t.nama_tengkulak }} ({{ t.wilayah_asal }})</option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+
+      <div class="field-row">
+        <div class="field-group">
+          <label for="tanggal_panen">Tanggal Panen</label>
+          <input id="tanggal_panen" name="tanggal_panen" type="date" value="{{ today }}" required>
+        </div>
+        <div class="field-group">
+          <label for="harga_per_kg">Harga Kesepakatan (Rp/kg)</label>
+          <input id="harga_per_kg" name="harga_per_kg" type="number" step="500" min="1000" value="32000" required>
+        </div>
+      </div>
+
+      <div class="field-group">
+        <label>Metode &amp; Status Pembayaran (Aturan Bisnis BR-06)</label>
+        <input type="text" value="Tunai / Lunas di Kolam (Jual Putus COD Tanpa Kredit)" readonly>
+      </div>
+
+      <div class="form-actions" style="justify-content: space-between;">
+        <strong>Rincian Timbangan Keranjang (UC-14)</strong>
+        <button type="button" class="btn btn-secondary btn-sm" id="btn-add-keranjang">+ Tambah Keranjang</button>
+      </div>
+
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr><th>Keranjang</th><th>Bruto (kg)</th><th>Tara (kg)</th><th class="num">Netto (kg)</th><th>Aksi</th></tr>
+          </thead>
+          <tbody id="keranjang-tbody">
+            <tr class="basket-row">
+              <td class="basket-idx">Keranjang #1</td>
+              <td><input type="number" step="0.1" name="bruto" class="compact-input bruto-inp" value="250.0" style="width:92px" required></td>
+              <td><input type="number" step="0.1" name="tara" class="compact-input tara-inp" value="15.0" style="width:82px" required></td>
+              <td class="num netto-cell">235,0 kg</td>
+              <td><button type="button" class="btn btn-danger-ghost btn-del-row">Hapus</button></td>
+            </tr>
+            <tr class="basket-row">
+              <td class="basket-idx">Keranjang #2</td>
+              <td><input type="number" step="0.1" name="bruto" class="compact-input bruto-inp" value="255.0" style="width:92px" required></td>
+              <td><input type="number" step="0.1" name="tara" class="compact-input tara-inp" value="15.0" style="width:82px" required></td>
+              <td class="num netto-cell">240,0 kg</td>
+              <td><button type="button" class="btn btn-danger-ghost btn-del-row">Hapus</button></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="calc-banner">
+        <div class="calc-row"><span>Total Bruto / Total Tara</span><strong class="tabular" id="sum-bt">-</strong></div>
+        <div class="calc-row calc-highlight"><span>Total Berat Bersih (Netto, BR-05)</span><strong class="tabular" id="sum-netto">-</strong></div>
+        <div class="calc-row calc-highlight"><span>Total Pembayaran Tunai (LUNAS)</span><strong class="tabular" id="sum-rp">-</strong></div>
+        <div class="calc-row"><span>Proyeksi FCR Akhir Siklus (BR-07)</span><strong class="tabular" id="sum-fcr">-</strong></div>
+      </div>
+
+      <button type="submit" class="btn btn-primary">Simpan Transaksi Panen Tunai</button>
+    </form>
+    {% else %}
+    <div class="alert-box alert-warn">Tidak ada siklus aktif yang tersisa untuk dipanen.</div>
+    {% endif %}
+  </section>
+
+  <section class="card">
+    <div class="card-header">
+      <div><h3>Riwayat Transaksi Panen</h3><p class="card-desc">Klik Nota Resmi untuk mencetak bukti timbangan dan pembayaran tunai.</p></div>
+      <form method="get" action="/panen" class="form-actions">
+        <input type="text" name="q" value="{{ q }}" placeholder="Cari kode nota / kolam..." class="compact-input">
+        <button type="submit" class="btn btn-secondary btn-sm">Cari</button>
+      </form>
+    </div>
+
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr><th>Kode Nota &amp; Kolam</th><th>Tengkulak</th><th class="num">Netto (kg)</th><th class="num">Nilai Tunai</th><th class="num">FCR</th><th>Nota</th></tr>
+        </thead>
+        <tbody>
+          {% for p in panen_history %}
+          <tr>
+            <td><strong>{{ p.kode_transaksi }}</strong><br><small>{{ p.nama_kolam }} ({{ p.tanggal_panen }})</small></td>
+            <td>{{ p.nama_tengkulak }}</td>
+            <td class="num">{{ "%.1f"|format(p.total_netto_kg) }} kg</td>
+            <td class="num"><strong>Rp {{ "{:,}".format(p.total_nilai_tunai|int).replace(",", ".") }}</strong><br><span class="badge badge-ok">{{ p.status_bayar }}</span></td>
+            <td class="num">{{ "%.2f"|format(p.fcr_akhir) if p.fcr_akhir is not none else '-' }}</td>
+            <td><a href="/panen/{{ p.id_panen }}/nota" class="btn btn-secondary btn-sm">Nota</a></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="/static/js/panen.js"></script>
+{% endblock %}

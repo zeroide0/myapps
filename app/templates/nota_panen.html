@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}Nota Panen {{ header.kode_transaksi }} - SIMBA-GURAME{% endblock %}
+{% block page_title %}Nota Resmi Panen Tunai {{ header.kode_transaksi }}{% endblock %}
+{% block page_subtitle %}Bukti transaksi jual putus COD (BR-06) dan rekonsiliasi timbangan keranjang{% endblock %}
+
+{% block content %}
+{% if saved %}
+<div class="alert-box alert-ok no-print" role="status">
+  Transaksi panen {{ header.kode_transaksi }} berhasil disimpan. Status siklus ditutup (Selesai) dan FCR otomatis dihitung.
+</div>
+{% endif %}
+
+<section class="card" style="max-width: 820px; margin: 0 auto;">
+  <div class="card-header">
+    <div>
+      <h3>BUKTI TRANSAKSI PANEN TUNAI SIMBA-GURAME</h3>
+      <p class="card-desc">No. Transaksi: <strong>{{ header.kode_transaksi }}</strong> | Tanggal Panen: {{ header.tanggal_panen }}</p>
+    </div>
+    <div class="form-actions no-print">
+      <a href="/panen" class="btn btn-secondary btn-sm">Kembali</a>
+      <button type="button" onclick="window.print()" class="btn btn-primary btn-sm">Cetak Nota</button>
+    </div>
+  </div>
+
+  <div class="receipt-box" style="margin-bottom: 16px;">
+    <div class="receipt-row"><span>Asal Siklus Kolam</span><span><strong>{{ header.nama_kolam }}</strong> (Siklus #{{ header.id_siklus }})</span></div>
+    <div class="receipt-row"><span>Mitra Pembeli (Tengkulak)</span><span>{{ header.nama_tengkulak }} ({{ header.wilayah_asal }})</span></div>
+    <div class="receipt-row"><span>Admin Pencatat</span><span>{{ header.nama_admin }}</span></div>
+    <div class="receipt-row"><span>Skema Pembayaran</span><span><span class="badge badge-ok">{{ header.metode_bayar }} - {{ header.status_bayar }}</span></span></div>
+  </div>
+
+  <div class="table-wrap" style="margin-bottom: 16px;">
+    <table class="data-table">
+      <thead>
+        <tr><th>No Keranjang</th><th class="num">Berat Bruto (kg)</th><th class="num">Potongan Tara (kg)</th><th class="num">Berat Netto (kg)</th></tr>
+      </thead>
+      <tbody>
+        {% for d in details %}
+        <tr>
+          <td>Keranjang #{{ d.no_urut_keranjang }}</td>
+          <td class="num">{{ "%.2f"|format(d.berat_bruto_kg) }} kg</td>
+          <td class="num">- {{ "%.2f"|format(d.berat_tara_kg) }} kg</td>
+          <td class="num"><strong>{{ "%.2f"|format(d.berat_netto_kg) }} kg</strong></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="receipt-box">
+    <div class="receipt-row"><span>Total Bruto ({{ details|length }} keranjang)</span><span class="tabular">{{ "%.2f"|format(header.total_bruto_kg) }} kg</span></div>
+    <div class="receipt-row"><span>Total Potongan Tara</span><span class="tabular">- {{ "%.2f"|format(header.total_tara_kg) }} kg</span></div>
+    <div class="receipt-row"><span>Total Berat Netto</span><strong class="tabular">{{ "%.2f"|format(header.total_netto_kg) }} kg</strong></div>
+    <div class="receipt-row"><span>Harga Beli per kg</span><span class="tabular">Rp {{ "{:,}".format(header.harga_per_kg|int).replace(",", ".") }}</span></div>
+    <div class="receipt-row receipt-total"><span>TOTAL PEMBAYARAN TUNAI</span><span class="tabular">Rp {{ "{:,}".format(header.total_nilai_tunai|int).replace(",", ".") }}</span></div>
+    {% if header.fcr_akhir is not none %}
+    <div class="receipt-row" style="margin-top: 8px;"><span>Evaluasi FCR Akhir (Total Pakan {{ "%.1f"|format(header.total_pakan_kg) }} kg)</span><strong class="tabular">{{ "%.2f"|format(header.fcr_akhir) }}</strong></div>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}
