@@ -25,6 +25,7 @@ def _render_kolam(
     edit_id: int | None = None,
     q: str = "",
     status_filter: str = "all",
+    sort_by: str = "id",
     status_code: int = status.HTTP_200_OK,
 ):
     where = []
@@ -38,6 +39,14 @@ def _render_kolam(
     elif status_filter == "nonaktif":
         where.append("k.status_aktif = 0")
 
+    order_whitelist = {
+        "id": "k.id_kolam ASC",
+        "kapasitas_desc": "k.kapasitas_ekor DESC",
+        "luas_desc": "k.luas_m2 DESC",
+        "nama": "k.nama_kolam ASC",
+    }
+    order_sql = order_whitelist.get(sort_by, "k.id_kolam ASC")
+
     where_sql = ("WHERE " + " AND ".join(where)) if where else ""
     rows = fetch_all(
         f"""
@@ -45,7 +54,7 @@ def _render_kolam(
                (SELECT COUNT(*) FROM siklus_budidaya s WHERE s.id_kolam = k.id_kolam) AS jumlah_siklus
         FROM kolam k
         {where_sql}
-        ORDER BY k.id_kolam ASC
+        ORDER BY {order_sql}
         """,
         tuple(params),
     )
@@ -62,6 +71,7 @@ def _render_kolam(
             "success": success,
             "q": q,
             "status_filter": status_filter,
+            "sort_by": sort_by,
         },
         status_code=status_code,
     )
@@ -73,11 +83,14 @@ def list_kolam(
     edit_id: int | None = None,
     q: str = "",
     status_filter: str = "all",
+    sort_by: str = "id",
     msg: str | None = None,
     err: str | None = None,
     user: SessionUser = Depends(require_user),
 ):
-    return _render_kolam(request, user, error=err, success=msg, edit_id=edit_id, q=q, status_filter=status_filter)
+    return _render_kolam(
+        request, user, error=err, success=msg, edit_id=edit_id, q=q, status_filter=status_filter, sort_by=sort_by
+    )
 
 
 @router.post("/create", response_class=HTMLResponse)

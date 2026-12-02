@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}403 Akses Ditolak - SIMBA-GURAME{% endblock %}
+{% block page_title %}Akses Dibatasi (HTTP 403 Forbidden){% endblock %}
+{% block page_subtitle %}Penerapan Role-Based Access Control (NFR-03) sesuai Matriks Aktor SIMBA-GURAME{% endblock %}
+
+{% block content %}
+<section class="card" style="max-width: 640px; margin: 24px auto;">
+  <div class="alert-box alert-danger" role="alert">
+    <strong>Akses Ditolak (403 Forbidden):</strong> {{ detail }}
+  </div>
+  <p>
+    Anda masuk sebagai <strong>{{ user.nama_lengkap if user else 'Pengguna' }}</strong> dengan peran
+    <strong>{{ 'Pemilik / Admin (A-02)' if user and user.is_admin else 'Operator Kolam (A-01)' }}</strong>.
+    Halaman finansial panen, mitra tengkulak, laporan FCR, dan manajemen pengguna hanya diizinkan bagi Pemilik / Admin.
+  </p>
+  <div class="form-actions">
+    <a href="/dashboard" class="btn btn-primary">Kembali ke Dashboard</a>
+    <a href="/pakan" class="btn btn-secondary">Ke Log Pakan Harian</a>
+  </div>
+</section>
+{% endblock %}

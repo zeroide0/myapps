@@ -25,6 +25,12 @@
           <option value="aktif" {% if status_filter == 'aktif' %}selected{% endif %}>Aktif</option>
           <option value="nonaktif" {% if status_filter == 'nonaktif' %}selected{% endif %}>Nonaktif</option>
         </select>
+        <select name="sort_by" class="compact-input" aria-label="Urutkan kolam">
+          <option value="id" {% if sort_by == 'id' %}selected{% endif %}>Urut: ID</option>
+          <option value="kapasitas_desc" {% if sort_by == 'kapasitas_desc' %}selected{% endif %}>Kapasitas Terbesar</option>
+          <option value="luas_desc" {% if sort_by == 'luas_desc' %}selected{% endif %}>Luas Terbesar</option>
+          <option value="nama" {% if sort_by == 'nama' %}selected{% endif %}>Nama A-Z</option>
+        </select>
         <button type="submit" class="btn btn-secondary btn-sm">Cari</button>
       </form>
     </div>

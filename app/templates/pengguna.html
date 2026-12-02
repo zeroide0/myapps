@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block title %}Pengguna &amp; Akses - SIMBA-GURAME{% endblock %}
+{% block page_title %}Manajemen Pengguna &amp; Hak Akses (RBAC){% endblock %}
+{% block page_subtitle %}Kelola akun Operator Kolam (A-01) dan Pemilik / Admin (A-02){% endblock %}
+
+{% block content %}
+{% if error %}<div class="alert-box alert-danger" role="alert">{{ error }}</div>{% endif %}
+{% if success %}<div class="alert-box alert-ok" role="status">{{ success }}</div>{% endif %}
+
+<div class="two-col-grid">
+  <section class="card">
+    <div class="card-header">
+      <div><h3>Daftar Pengguna Sistem</h3><p class="card-desc">Kata sandi disimpan sebagai hash kriptografis bcrypt.</p></div>
+      <form method="get" action="/pengguna" class="form-actions">
+        <input type="text" name="q" value="{{ q }}" placeholder="Cari nama / email..." class="compact-input">
+        <select name="peran_filter" class="compact-input">
+          <option value="all" {% if peran_filter == 'all' %}selected{% endif %}>Semua Peran</option>
+          <option value="Operator" {% if peran_filter == 'Operator' %}selected{% endif %}>Operator</option>
+          <option value="Admin" {% if peran_filter == 'Admin' %}selected{% endif %}>Admin</option>
+        </select>
+        <button type="submit" class="btn btn-secondary btn-sm">Filter</button>
+      </form>
+    </div>
+
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr><th>Nama &amp; Email</th><th>Peran</th><th>No. HP</th><th>Status</th><th>Aksi</th></tr>
+        </thead>
+        <tbody>
+          {% for u in users_list %}
+          <tr>
+            <td><strong>{{ u.nama_lengkap }}</strong><br><small>{{ u.email }}</small></td>
+            <td><span class="badge {% if u.peran == 'Admin' %}badge-warn{% else %}badge-neutral{% endif %}">{{ u.peran }}</span></td>
+            <td class="tabular">{{ u.no_hp }}</td>
+            <td><span class="badge {% if u.status_aktif %}badge-ok{% else %}badge-danger{% endif %}">{{ 'Aktif' if u.status_aktif else 'Nonaktif' }}</span></td>
+            <td>
+              <form method="post" action="/pengguna/{{ u.id_pengguna }}/toggle">
+                <button type="submit" class="btn btn-secondary btn-sm">Ubah Status</button>
+              </form>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-header">
+      <div><h3>Tambah Pengguna Baru</h3><p class="card-desc">Tentukan peran sesuai tanggung jawab operasional atau manajerial.</p></div>
+    </div>
+    <form method="post" action="/pengguna/create" class="form-stack">
+      <div class="field-group"><label for="nama_lengkap">Nama Lengkap</label><input id="nama_lengkap" name="nama_lengkap" type="text" required></div>
+      <div class="field-group"><label for="email">Email Login</label><input id="email" name="email" type="email" required></div>
+      <div class="field-row">
+        <div class="field-group">
+          <label for="peran">Peran (Role)</label>
+          <select id="peran" name="peran">
+            <option value="Operator">Operator Kolam (A-01)</option>
+            <option value="Admin">Pemilik / Admin (A-02)</option>
+          </select>
+        </div>
+        <div class="field-group"><label for="no_hp">No. HP</label><input id="no_hp" name="no_hp" type="text" required></div>
+      </div>
+      <div class="field-group"><label for="password">Kata Sandi Awal (min 6 karakter)</label><input id="password" name="password" type="password" required></div>
+      <button type="submit" class="btn btn-primary">Simpan Pengguna Baru</button>
+    </form>
+  </section>
+</div>
+{% endblock %}
