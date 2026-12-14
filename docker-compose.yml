@@ -1,0 +1,62 @@
+services:
+  db:
+    image: mysql:8.0
+    container_name: simba-gurame-db
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: ${DB_NAME:-simba_gurame}
+      MYSQL_ROOT_PASSWORD: ${DB_PASSWORD:-simba_dev_password}
+      TZ: Asia/Jakarta
+    ports:
+      - "0.0.0.0:${DB_PORT:-3307}:3306"
+    volumes:
+      - simba_mysql_data:/var/lib/mysql
+      - ./app/database/schema_mysql.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u root -p$$MYSQL_ROOT_PASSWORD --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 15s
+
+  adminer:
+    image: adminer:latest
+    container_name: simba-gurame-adminer
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      ADMINER_DEFAULT_SERVER: db
+    ports:
+      - "0.0.0.0:${ADMINER_PORT:-8080}:8080"
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: simba-gurame-app
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DOCKER_CONTAINER: "1"
+      APP_NAME: ${APP_NAME:-SIMBA-GURAME}
+      APP_ENV: ${APP_ENV:-development}
+      APP_HOST: "0.0.0.0"
+      APP_PORT: ${APP_PORT:-18007}
+      SECRET_KEY: ${SECRET_KEY:-ganti-dengan-kunci-rahasia-panjang-di-produksi}
+      DB_HOST: db
+      DB_PORT: "3306"
+      DB_NAME: ${DB_NAME:-simba_gurame}
+      DB_USER: ${DB_USER:-root}
+      DB_PASSWORD: ${DB_PASSWORD:-simba_dev_password}
+      DB_CHARSET: ${DB_CHARSET:-utf8mb4}
+      ADMINER_PORT: ${ADMINER_PORT:-8080}
+      AUTO_DOCKER: "false"
+    ports:
+      - "0.0.0.0:${APP_PORT:-18007}:${APP_PORT:-18007}"
+
+volumes:
+  simba_mysql_data:
